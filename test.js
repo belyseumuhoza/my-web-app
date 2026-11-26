@@ -9,7 +9,7 @@ server.listen(0, () => {
     res.on('data', (chunk) => (data += chunk));
     res.on('end', () => {
       assert.strictEqual(res.statusCode, 200);
-      assert.ok(data.includes('Goodbye'));
+      assert.ok(data.includes('Hello'));
       console.log('All tests passed');
       server.close();
     });
