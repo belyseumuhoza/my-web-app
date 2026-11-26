@@ -1,41 +1,38 @@
 pipeline {
     agent any
-
+    environment {
+        DOCKER_IMAGE = 'umuhozabelyse/my-web-app'
+        DOCKER_CREDENTIALS_ID = 'docker-hub-credentials'
+    }
     stages {
-        stage('Clone') {
+        stage('Checkout') {
             steps {
                 checkout scm
-                bat 'dir'
             }
         }
-        stage('Install') {
+        stage('Build Docker Image') {
             steps {
-                bat 'node --version'
-                bat 'npm --version'
-                bat 'npm install'
+                script {
+                    dockerImage = docker.build("${DOCKER_IMAGE}:latest")
+                }
             }
         }
-        stage('Test') {
+        stage('Push to Docker Hub') {
             steps {
-                echo 'Running tests...'
-                bat 'npm test'
+                script {
+                    docker.withRegistry('https://index.docker.io/v1/', DOCKER_CREDENTIALS_ID) {
+                        dockerImage.push('latest')
+                    }
+                }
             }
         }
-        stage('Build') {
+        stage('Deploy to Local Docker Host') {
             steps {
-                echo 'Building the project...'
-                bat 'dir'
+                sh '''
+                docker rm -f my-web-app || true
+                docker run -d --name my-web-app -p 8081:3000 ${DOCKER_IMAGE}:latest
+                '''
             }
         }
-        stage('Deploy') {
-            steps {
-                echo 'Deploying...'
-            }
-        }
-    }
-
-    post {
-        success { echo 'Pipeline completed successfully.' }
-        failure { echo 'Pipeline failed. Check the console output.' }
     }
 }
